@@ -969,12 +969,12 @@ body { min-height: 0; }
 }
 .xp-window:not(.is-focused) .xp-title { color: #e4ebfb; }
 
-/* Firma arriba a la derecha. */
-.creator-credit { top: 12px; right: 12px; bottom: auto !important; left: auto; }
+/* Firma abajo a la derecha, sobre la barra de tareas. */
+.creator-credit { top: auto; right: 12px; bottom: calc(var(--taskbar-h) + 10px) !important; left: auto; }
 
 @media (max-width: 600px) {
   .desktop-brand { display: none; }
-  .creator-credit { top: 8px; right: 8px; }
+  .creator-credit { right: 8px; bottom: calc(var(--taskbar-h) + 8px) !important; }
 }
 
 /* ───────── Vista previa: escuchar la tanda ahí mismo ───────── */
@@ -1253,28 +1253,257 @@ input:not([type]), input[type="text"], input[type="url"], input[type="search"], 
 }
 button:disabled, input:disabled { cursor: var(--cur-arrow); }
 
-/* ───────── El Mii de Jaz paseando por la pradera ───────── */
+/* ───────── El Mii de Jaz paseando por la cima de la colina ─────────
+   Las transformaciones van en unidades del SVG (1068 de alto): 10px ≈ 1 px en pantalla. */
 .mii {
-  position: absolute; left: 0; bottom: calc(var(--taskbar-h) + 8svh); z-index: 0;
-  height: 74px; pointer-events: none; will-change: transform;
+  position: absolute; left: 0; top: 0; z-index: 1;
+  height: clamp(96px, 16vh, 136px); aspect-ratio: 401 / 1068;
+  transform-origin: 50% 99%; pointer-events: none; will-change: transform;
 }
-.mii-sprite { position: relative; height: 100%; aspect-ratio: 105 / 180; }
-.mii-part { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
-/* La misma imagen tres veces: el cuerpo y cada pierna por separado. */
-.mii-body { clip-path: inset(0 0 17% 0); }
-.mii-leg-l { clip-path: inset(82.5% 50% 0 0); }
-.mii-leg-r { clip-path: inset(82.5% 0 0 50%); }
+/* El lienzo es más grande que el Mii (margen para saltos y brazos, ver MiiWalker). */
+.mii-svg {
+  position: absolute; left: -37.406%; top: -33.708%; width: 174.813%; height: 134.831%;
+  display: block; overflow: visible;
+}
+.mii-svg g { transform-box: view-box; }
+.mii-hit { fill: transparent; pointer-events: auto; cursor: var(--cur-hand); }
 .mii-shadow {
-  position: absolute; left: 50%; bottom: -3px; width: 70%; height: 8px; transform: translateX(-50%);
-  background: radial-gradient(ellipse, #0004 0%, transparent 70%);
+  position: absolute; left: 50%; bottom: -4px; width: 130%; height: 10px; translate: -50% 0;
+  background: radial-gradient(ellipse, #0005 0%, #0000 70%);
 }
-.mii.is-walking .mii-body { animation: mii-bob .5s ease-in-out infinite; }
-.mii.is-walking .mii-leg-l { animation: mii-step .5s ease-in-out infinite; }
-.mii.is-walking .mii-leg-r { animation: mii-step .5s ease-in-out infinite -.25s; }
-@keyframes mii-bob { 0%, 50%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-1.6%); } }
-@keyframes mii-step { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-3.5%); } }
+
+/* Cara */
+.mii-pupil { transform: translate(calc(var(--lx, 0) * 7px), calc(var(--ly, 0) * 5px)); }
+.mii-eye-r .mii-pupil { transform: translate(calc(var(--lx, 0) * -7px), calc(var(--ly, 0) * 5px)); }
+.mii-brow, .mii-sing { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .2s ease; }
+.mii-face[data-brows="up"] .mii-brow { transform: translateY(-14px); }
+.mii-face[data-brows="angry"] .mii-brow-l { transform: translateY(5px) rotate(15deg); }
+.mii-face[data-brows="angry"] .mii-brow-r { transform: translateY(5px) rotate(-15deg); }
+.mii-face[data-brows="sad"] .mii-brow-l { transform: translateY(-5px) rotate(-12deg); }
+.mii-face[data-brows="sad"] .mii-brow-r { transform: translateY(-5px) rotate(12deg); }
+.mii-sing { animation: mii-sing .5s ease-in-out infinite alternate; }
+@keyframes mii-sing { from { transform: scale(1, 1); } to { transform: scale(.8, .55); } }
+
+/* Globito de emoción */
+.mii-emote {
+  position: absolute; left: 70%; top: -6%; z-index: 1;
+  min-width: 22px; padding: 3px 6px 4px; border: 1.5px solid #7b6a9c; border-radius: 11px;
+  background: #fff; color: #d6336c; font: 700 14px/1 "Trebuchet MS", system-ui, sans-serif; text-align: center;
+  box-shadow: 0 2px 4px #0003; animation: mii-emote 1.9s ease both;
+}
+.mii-emote::after {
+  content: ""; position: absolute; left: 4px; bottom: -5px; width: 7px; height: 7px;
+  background: #fff; border: solid #7b6a9c; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+@keyframes mii-emote {
+  0% { opacity: 0; transform: translateY(6px) scale(.4); }
+  12% { opacity: 1; transform: translateY(0) scale(1.12); }
+  20%, 80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(.9); }
+}
+
+/* Quieta: respira */
+.mii[data-act="idle"] .mii-body, .mii[data-act="think"] .mii-body { animation: mii-breathe 3.2s ease-in-out infinite; }
+@keyframes mii-breathe { 50% { transform: scale(1.012, .99); } }
+.mii[data-act="think"] .mii-head { transform: rotate(8deg); transition: transform .4s ease; }
+
+/* Caminar: un paso con cada pierna, balanceo, brazos y la manzana que se tambalea */
+.mii[data-act="walk"] .mii-body { animation: mii-waddle .64s ease-in-out infinite; }
+.mii[data-act="walk"] .mii-leg-l { animation: mii-step-l .64s ease-in-out infinite; }
+.mii[data-act="walk"] .mii-leg-r { animation: mii-step-r .64s ease-in-out infinite; }
+.mii[data-act="walk"] .mii-arm-l { animation: mii-swing-l .64s ease-in-out infinite; }
+.mii[data-act="walk"] .mii-arm-r { animation: mii-swing-r .64s ease-in-out infinite; }
+.mii[data-act="walk"] .mii-head { animation: mii-nod .64s ease-in-out infinite; }
+.mii[data-act="walk"] .mii-apple { animation: mii-wobble .64s ease-in-out infinite; }
+@keyframes mii-waddle { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-16px) rotate(2.5deg); } 75% { transform: translateY(-16px) rotate(-2.5deg); } }
+@keyframes mii-step-l { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-34px) rotate(7deg); } }
+@keyframes mii-step-r { 0%, 50%, 100% { transform: none; } 75% { transform: translateY(-34px) rotate(-7deg); } }
+@keyframes mii-swing-l { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(-4deg); } 75% { transform: rotate(6deg); } }
+@keyframes mii-swing-r { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(-6deg); } 75% { transform: rotate(4deg); } }
+@keyframes mii-nod { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+@keyframes mii-wobble { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-7deg); } 85% { transform: rotate(7deg); } }
+
+/* Saltito de alegría (con la manzana que rebota sola) */
+.mii[data-act="jump"] .mii-body { animation: mii-jump .9s ease-in-out infinite; }
+.mii[data-act="jump"] .mii-arm-l { animation: mii-cheer-l .9s ease-in-out infinite; }
+.mii[data-act="jump"] .mii-arm-r { animation: mii-cheer-r .9s ease-in-out infinite; }
+.mii[data-act="jump"] .mii-leg-l { animation: mii-tuck-l .9s ease-in-out infinite; }
+.mii[data-act="jump"] .mii-leg-r { animation: mii-tuck-r .9s ease-in-out infinite; }
+.mii[data-act="jump"] .mii-apple { animation: mii-apple-hop .9s ease-in-out infinite; }
+.mii[data-act="jump"] .mii-shadow { animation: mii-shadow .9s ease-in-out infinite; }
+@keyframes mii-jump {
+  0%, 100% { transform: none; }
+  14% { transform: scale(1.06, .9); }
+  40% { transform: translateY(-170px) scale(.96, 1.05); }
+  55% { transform: translateY(-180px); }
+  78% { transform: scale(1.06, .92); }
+  90% { transform: none; }
+}
+@keyframes mii-cheer-l { 0%, 14%, 90%, 100% { transform: none; } 40%, 60% { transform: rotate(38deg); } }
+@keyframes mii-cheer-r { 0%, 14%, 90%, 100% { transform: none; } 40%, 60% { transform: rotate(-38deg); } }
+@keyframes mii-tuck-l { 0%, 14%, 80%, 100% { transform: none; } 45% { transform: translateY(-24px) rotate(8deg); } }
+@keyframes mii-tuck-r { 0%, 14%, 80%, 100% { transform: none; } 45% { transform: translateY(-24px) rotate(-8deg); } }
+@keyframes mii-apple-hop { 0%, 60%, 100% { transform: none; } 82% { transform: translateY(-60px) rotate(12deg); } 92% { transform: rotate(-5deg); } }
+@keyframes mii-shadow { 0%, 14%, 78%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.6); opacity: .45; } }
+
+/* Sorpresa: un brinco corto */
+.mii[data-act="surprise"] .mii-body { animation: mii-startle .45s ease-out both; }
+.mii[data-act="surprise"] .mii-arm-l { animation: mii-cheer-l .45s ease-out both; }
+.mii[data-act="surprise"] .mii-arm-r { animation: mii-cheer-r .45s ease-out both; }
+@keyframes mii-startle { 40% { transform: translateY(-70px) scale(.97, 1.04); } 100% { transform: none; } }
+
+/* Risa: tiembla */
+.mii[data-act="giggle"] .mii-body { animation: mii-giggle .3s ease-in-out infinite; }
+.mii[data-act="giggle"] .mii-head { animation: mii-nod .3s ease-in-out infinite; }
+@keyframes mii-giggle { 25% { transform: translateY(-8px) rotate(-2.5deg); } 75% { transform: translateY(-8px) rotate(2.5deg); } }
+
+/* Tararea: se mece */
+.mii[data-act="hum"] .mii-body { animation: mii-sway 1.4s ease-in-out infinite; }
+.mii[data-act="hum"] .mii-head { animation: mii-sway 1.4s ease-in-out infinite reverse; }
+@keyframes mii-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* Suspiro y siesta: cabeza gacha */
+.mii[data-act="sigh"] .mii-body { animation: mii-slump 2.4s ease-in-out both; }
+.mii[data-act="sigh"] .mii-head { animation: mii-droop 2.4s ease-in-out both; }
+@keyframes mii-slump { 30%, 70% { transform: scale(1.01, .97); } }
+@keyframes mii-droop { 30%, 70% { transform: translateY(10px) rotate(5deg); } }
+.mii[data-act="sleep"] .mii-body { animation: mii-breathe-deep 3.6s ease-in-out infinite; }
+.mii[data-act="sleep"] .mii-head { transform: translateY(16px) rotate(12deg); transition: transform .8s ease; }
+@keyframes mii-breathe-deep { 50% { transform: scale(1.02, .975); } }
+
+/* Saluda con la mano */
+.mii[data-act="wave"] .mii-arm-r { animation: mii-wave 2.2s ease-in-out both; }
+.mii[data-act="wave"] .mii-head { transform: rotate(-5deg); transition: transform .3s ease; }
+@keyframes mii-wave {
+  /* Más arriba de -125° la mano queda detrás del pelo. */
+  0%, 100% { transform: none; }
+  16% { transform: rotate(-120deg); }
+  30%, 58% { transform: rotate(-95deg); }
+  44%, 72% { transform: rotate(-125deg); }
+  86% { transform: rotate(-100deg); }
+}
+
+/* Enojada: pataleta */
+.mii[data-act="stomp"] .mii-body { animation: mii-giggle .36s ease-in-out infinite; }
+.mii[data-act="stomp"] .mii-leg-l { animation: mii-stomp .36s ease-in infinite; }
+.mii[data-act="stomp"] .mii-leg-r { animation: mii-stomp .36s ease-in infinite -.18s; }
+.mii[data-act="stomp"] .mii-arm-l { transform: rotate(-10deg); }
+.mii[data-act="stomp"] .mii-arm-r { transform: rotate(10deg); }
+@keyframes mii-stomp { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-40px); } }
+
+/* Con música: baila al ritmo */
+.mii[data-act="dance"] .mii-body { animation: mii-dance 1s ease-in-out infinite; }
+.mii[data-act="dance"] .mii-arm-l { animation: mii-pump-l 1s ease-in-out infinite; }
+.mii[data-act="dance"] .mii-arm-r { animation: mii-pump-r 1s ease-in-out infinite; }
+.mii[data-act="dance"] .mii-leg-l { animation: mii-step-l 1s ease-in-out infinite; }
+.mii[data-act="dance"] .mii-leg-r { animation: mii-step-r 1s ease-in-out infinite; }
+.mii[data-act="dance"] .mii-head { animation: mii-sway .5s ease-in-out infinite; }
+.mii[data-act="dance"] .mii-apple { animation: mii-wobble .5s ease-in-out infinite; }
+@keyframes mii-dance {
+  0%, 100% { transform: rotate(-4deg) scale(1.03, .96); }
+  25%, 75% { transform: translateY(-40px); }
+  50% { transform: rotate(4deg) scale(1.03, .96); }
+}
+@keyframes mii-pump-l { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(120deg); } }
+@keyframes mii-pump-r { 0%, 100% { transform: rotate(-120deg); } 50% { transform: rotate(-12deg); } }
+
+/* Esperando una descarga: golpea el pie */
+.mii[data-act="tap"] .mii-body { animation: mii-breathe 3.2s ease-in-out infinite; }
+.mii[data-act="tap"] .mii-leg-r { animation: mii-tap .5s ease-in-out infinite; }
+.mii[data-act="tap"] .mii-head { transform: rotate(-4deg); transition: transform .3s ease; }
+@keyframes mii-tap { 0%, 100% { transform: none; } 40% { transform: translateY(-22px) rotate(-6deg); } }
+
+/* Más pasos de baile */
+.mii[data-act="dance-sway"] .mii-body { animation: mii-sway-dance 1.2s ease-in-out infinite; }
+.mii[data-act="dance-sway"] .mii-arm-l { animation: mii-hands-l 1.2s ease-in-out infinite; }
+.mii[data-act="dance-sway"] .mii-arm-r { animation: mii-hands-r 1.2s ease-in-out infinite; }
+.mii[data-act="dance-sway"] .mii-head { animation: mii-sway 1.2s ease-in-out infinite reverse; }
+.mii[data-act="dance-sway"] .mii-apple { animation: mii-wobble .6s ease-in-out infinite; }
+@keyframes mii-sway-dance { 0%, 100% { transform: translateX(-24px) rotate(-6deg); } 50% { transform: translateX(24px) rotate(6deg); } }
+@keyframes mii-hands-l { 0%, 100% { transform: rotate(118deg); } 50% { transform: rotate(98deg); } }
+@keyframes mii-hands-r { 0%, 100% { transform: rotate(-98deg); } 50% { transform: rotate(-118deg); } }
+
+.mii[data-act="dance-hop"] .mii-body { animation: mii-hop .6s ease-in-out infinite; }
+.mii[data-act="dance-hop"] .mii-arm-l { animation: mii-hop-arm-l .6s ease-in-out infinite; }
+.mii[data-act="dance-hop"] .mii-arm-r { animation: mii-hop-arm-r .6s ease-in-out infinite; }
+.mii[data-act="dance-hop"] .mii-leg-l { animation: mii-tuck-l .6s ease-in-out infinite; }
+.mii[data-act="dance-hop"] .mii-leg-r { animation: mii-tuck-r .6s ease-in-out infinite; }
+.mii[data-act="dance-hop"] .mii-apple { animation: mii-apple-hop .6s ease-in-out infinite; }
+.mii[data-act="dance-hop"] .mii-shadow { animation: mii-shadow .6s ease-in-out infinite; }
+@keyframes mii-hop { 0%, 100% { transform: scale(1.05, .93); } 45% { transform: translateY(-100px) scale(.97, 1.04); } }
+@keyframes mii-hop-arm-l { 0%, 100% { transform: rotate(20deg); } 45% { transform: rotate(112deg); } }
+@keyframes mii-hop-arm-r { 0%, 100% { transform: rotate(-20deg); } 45% { transform: rotate(-112deg); } }
+
+.mii[data-act="dance-disco"] .mii-body { animation: mii-disco 1.2s steps(1, end) infinite; }
+.mii[data-act="dance-disco"] .mii-arm-l { animation: mii-point-l 1.2s steps(1, end) infinite; }
+.mii[data-act="dance-disco"] .mii-arm-r { animation: mii-point-r 1.2s steps(1, end) infinite; }
+.mii[data-act="dance-disco"] .mii-leg-l { animation: mii-step-l .6s ease-in-out infinite; }
+.mii[data-act="dance-disco"] .mii-leg-r { animation: mii-step-r .6s ease-in-out infinite; }
+.mii[data-act="dance-disco"] .mii-head { animation: mii-disco-head 1.2s steps(1, end) infinite; }
+@keyframes mii-disco { 0% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } }
+@keyframes mii-point-l { 0% { transform: rotate(10deg); } 50% { transform: rotate(122deg); } }
+@keyframes mii-point-r { 0% { transform: rotate(-122deg); } 50% { transform: rotate(-10deg); } }
+@keyframes mii-disco-head { 0% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+.mii[data-act="dance-shimmy"] .mii-body { animation: mii-shimmy .24s linear infinite; }
+.mii[data-act="dance-shimmy"] .mii-arm-l { animation: mii-shimmy-arm-l .24s linear infinite; }
+.mii[data-act="dance-shimmy"] .mii-arm-r { animation: mii-shimmy-arm-r .24s linear infinite; }
+.mii[data-act="dance-shimmy"] .mii-head { animation: mii-nod .48s ease-in-out infinite; }
+.mii[data-act="dance-shimmy"] .mii-apple { animation: mii-wobble .24s ease-in-out infinite; }
+@keyframes mii-shimmy { 0%, 100% { transform: translateX(-9px) rotate(-2deg); } 50% { transform: translateX(9px) rotate(2deg); } }
+@keyframes mii-shimmy-arm-l { 0%, 100% { transform: rotate(48deg); } 50% { transform: rotate(58deg); } }
+@keyframes mii-shimmy-arm-r { 0%, 100% { transform: rotate(-58deg); } 50% { transform: rotate(-48deg); } }
+
+/* Vuelta: se aplana, se da vuelta y vuelve (con un saltito) */
+.mii[data-act="dance-spin"] .mii-body { animation: mii-spin .8s ease-in-out 2; }
+.mii[data-act="dance-spin"] .mii-arm-l { transform: rotate(40deg); }
+.mii[data-act="dance-spin"] .mii-arm-r { transform: rotate(-40deg); }
+.mii[data-act="dance-spin"] .mii-apple { animation: mii-apple-hop .8s ease-in-out 2; }
+@keyframes mii-spin {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-40px) scaleX(.08); }
+  50% { transform: translateY(-60px) scaleX(-1); }
+  75% { transform: translateY(-40px) scaleX(.08); }
+}
+
+/* Avanza bailando unos pasos */
+.mii[data-act="groove"] .mii-body { animation: mii-waddle .5s ease-in-out infinite; }
+.mii[data-act="groove"] .mii-leg-l { animation: mii-step-l .5s ease-in-out infinite; }
+.mii[data-act="groove"] .mii-leg-r { animation: mii-step-r .5s ease-in-out infinite; }
+.mii[data-act="groove"] .mii-arm-l { animation: mii-pump-l 1s ease-in-out infinite; }
+.mii[data-act="groove"] .mii-arm-r { animation: mii-pump-r 1s ease-in-out infinite; }
+.mii[data-act="groove"] .mii-head { animation: mii-sway .5s ease-in-out infinite; }
+.mii[data-act="groove"] .mii-apple { animation: mii-wobble .5s ease-in-out infinite; }
+
+/* Al bailar, rebota con el bajo de la canción (--beat lo pone MiiWalker) */
+.mii[data-act^="dance"] .mii-svg, .mii[data-act="groove"] .mii-svg {
+  transform-origin: 50% 98.5%; /* los pies */
+  transform: scale(calc(1 + var(--beat, 0) * .05), calc(1 - var(--beat, 0) * .06));
+}
+
+/* Notas musicales y estrellitas que salen de la cabeza, como a la Nena */
+.mii-fx { position: absolute; left: 50%; top: 16%; z-index: 2; width: 0; height: 0; pointer-events: none; }
+.mii-note {
+  position: absolute; left: 0; top: 0; translate: -50% -50%;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
+  font-weight: bold; line-height: 1;
+  text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 1px 1px 2px #4c1d6b80;
+  animation: mii-note 1.7s ease-out forwards;
+}
+@keyframes mii-note {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0); }
+  15% { opacity: 1; }
+  45% { transform: translate(calc(var(--dx) * .6), calc(var(--dy) * .5)) scale(1) rotate(var(--r)); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(calc(var(--r) * -1)); }
+}
+
 @media (max-width: 599px) {
-  .mii { height: 58px; bottom: calc(var(--taskbar-h) + 10svh); }
+  .mii { height: clamp(84px, 13vh, 116px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mii-svg g, .mii-shadow, .mii-sing { animation: none !important; }
+  .mii-fx { display: none; }
 }
 
 /* ───────── Configuración: "Propiedades de pantalla" ───────── */
@@ -1376,8 +1605,7 @@ button:disabled, input:disabled { cursor: var(--cur-arrow); }
   position: fixed; top: 12px; right: 12px; z-index: 20;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
 }
-.corner-stack .brawl-card,
-.corner-stack .creator-credit { position: static; }
+.corner-stack .brawl-card { position: static; }
 @media (max-width: 600px) {
   .corner-stack { top: 8px; right: 8px; gap: 6px; }
 }

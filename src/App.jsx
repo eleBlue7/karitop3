@@ -13,7 +13,7 @@ import Desktop from "./components/Desktop";
 import CreatorCredit from "./components/CreatorCredit";
 import Nena from "./components/Nena";
 import Taskbar from "./components/Taskbar";
-// import MiiWalker from "./components/MiiWalker"; // Mii de Jaz: desactivado por ahora
+import MiiWalker from "./components/MiiWalker";
 import BrawlCard from "./components/BrawlCard";
 import Watermark from "./components/Watermark";
 
@@ -89,9 +89,23 @@ export default function App() {
       style={{ "--wallpaper": `url("${wallpaperUrl(wallpaper)}")`, "--wallpaper-color": wallpaper.color }}
     >
 
-      {/* <MiiWalker /> */}
       <Desktop apps={APPS} onOpen={openApp} />
       <Watermark />
+      {/* El Mii va sobre el escritorio (para poder hacerle clic) y bajo las ventanas. */}
+      <MiiWalker
+        ground={wallpaper.ground}
+        getAnalyser={player.getAnalyser}
+        activity={{
+          processing: music.processing,
+          files: music.job?.files?.length || 0,
+          status: music.job?.status || "",
+          error: music.error || player.error,
+          saved: music.success,
+          playing: player.playing,
+          loading: player.loading,
+          track: player.current,
+        }}
+      />
 
       {order.map((id) => {
         const app = getApp(id);
@@ -121,11 +135,11 @@ export default function App() {
         );
       })}
 
-      {/* Esquina superior derecha: Brawl Stars arriba y la firma debajo. */}
+      {/* Esquina superior derecha: Brawl Stars. La firma va abajo a la derecha. */}
       <div className="corner-stack">
         <BrawlCard />
-        <CreatorCredit />
       </div>
+      <CreatorCredit />
       <Nena message={NENA_LINES} />
 
       <Taskbar
