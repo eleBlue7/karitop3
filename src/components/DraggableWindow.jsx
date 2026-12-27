@@ -44,7 +44,7 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 // - Minimizar la esconde (se restaura desde la barra de tareas), maximizar ocupa
 //   todo el escritorio y cerrar desmonta la ventana (lo controla App).
 export default function DraggableWindow({
-  appId, className, title, icon = "音", tabs, activeTab, onTab, children,
+  appId, className, title, icon = "音", iconBg, tabs, activeTab, onTab, children,
   minimized, onMinimize, onClose, onFocus, focused, zIndex,
 }) {
   const ref = useRef(null);
@@ -96,11 +96,22 @@ export default function DraggableWindow({
     };
   }
 
-  // Si la ventana cabe en la pantalla, la deja entera a la vista.
+  // Si la ventana cabe en la pantalla, la deja entera a la vista (también en alto:
+  // una ventana larga sube hasta que su borde de abajo quede sobre la barra de tareas).
   function fit(x, y) {
     const w = ref.current?.offsetWidth || 0;
+    const h = ref.current?.offsetHeight || 0;
+    const availH = window.innerHeight - TASKBAR_H;
     if (w && w <= window.innerWidth) x = Math.max(0, Math.min(x, window.innerWidth - w));
+    if (h && h <= availH) y = Math.max(0, Math.min(y, availH - h - 8));
     return clamp(x, y);
+  }
+
+  // Igual que fit, pero devuelve el mismo objeto si nada cambió (evita renders de más).
+  function refit(p) {
+    if (!p) return p;
+    const n = fit(p.x, p.y);
+    return n.x === p.x && n.y === p.y ? p : n;
   }
 
   // Primera vez: centrada en horizontal y cerca de arriba.
@@ -140,7 +151,7 @@ export default function DraggableWindow({
   useLayoutEffect(() => {
     if (wasHidden.current && !hidden) {
       // Mientras estuvo minimizada pudo cambiar el tamaño de la pantalla.
-      setPos((p) => (p ? fit(p.x, p.y) : p));
+      setPos(refit);
       play(() => towardTask().reverse(), { duration: 220 });
     }
     wasHidden.current = hidden;
@@ -166,9 +177,18 @@ export default function DraggableWindow({
     );
   }, [maximized]);
 
+  // Si el contenido crece después de abrir (por ejemplo, cuando carga un gif), la re-encaja.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setPos(refit));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     // Al achicar la pantalla (o girar el celular), si la ventana cabe, queda entera a la vista.
-    const onResize = () => setPos((p) => (p ? fit(p.x, p.y) : p));
+    const onResize = () => setPos(refit);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -237,7 +257,9 @@ export default function DraggableWindow({
         }}
       >
         <span className="xp-title">
-          <span className="xp-title-icon" aria-hidden="true">{icon}</span>
+          <span className="xp-title-icon" aria-hidden="true" style={iconBg ? { "--icon-bg": iconBg } : undefined}>
+            {icon}
+          </span>
           {title}
         </span>
         <span className="xp-captions">

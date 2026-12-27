@@ -2,6 +2,7 @@
 // 1) suma aquí su id, nombres e ícono;
 // 2) crea su componente en src/apps/ y regístralo en APP_COMPONENTS de App.jsx.
 // "startOnly": no aparece en el escritorio, solo en el menú inicio.
+// "iconBg" (opcional): fondo propio del cuadrito del ícono; si no, usa el degradado lila.
 export const APPS = [
   {
     id: "descargador",
@@ -23,6 +24,7 @@ export const APPS = [
     label: "LÉEME ✧",
     subtitle: "?",
     icon: "L", // L gótica, como la de Death Note
+    iconBg: "linear-gradient(140deg, #a5b4fc, #4f46e5 55%, #1e1b4b)", // índigo, como la ventana
   },
 ];
 

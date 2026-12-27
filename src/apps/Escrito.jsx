@@ -122,7 +122,7 @@ export default function Escrito({ windowProps }) {
 
           <aside className="fl-side" aria-label="Botoncitos">
             {e.blinkies.map((b, i) => (
-              <span key={i} className="fl-blinkie" style={{ "--d": `${i * 0.35}s`, "--h": `${(i * 70) % 360}deg` }}>
+              <span key={i} className="fl-blinkie" style={{ "--d": `${i * 0.35}s`, "--h": `${i * 16}deg` }}>
                 {b}
               </span>
             ))}

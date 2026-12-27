@@ -69,9 +69,15 @@ export default function SongList({
                     value={Math.min(preview.time, preview.duration || 0)}
                     onChange={(e) => preview.seek(Number(e.target.value))}
                     aria-label={`Avance de ${file.title}`}
-                    style={{ "--pct": `${preview.duration ? (preview.time / preview.duration) * 100 : 0}%` }}
+                    style={{
+                      "--pct": `${preview.loading ? preview.progress : preview.duration ? (preview.time / preview.duration) * 100 : 0}%`,
+                    }}
                   />
-                  <span>{formatTime(preview.time)} / {formatTime(preview.duration)}</span>
+                  <span>
+                    {preview.loading
+                      ? `cargando ${preview.progress}%`
+                      : `${formatTime(preview.time)} / ${formatTime(preview.duration)}`}
+                  </span>
                 </div>
               ) : (
                 <p>MP3 <span>·</span> {(file.size / 1048576).toFixed(1)} MB</p>

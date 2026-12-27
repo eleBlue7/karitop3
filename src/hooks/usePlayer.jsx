@@ -1,10 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API } from "../lib/config";
 
-// Reproductor compartido del mini sistema.
-// Reproduce los MP3 de la tanda directo desde el servidor (que permite adelantar),
-// sin descargarlos. Lo usan la lista del Descargador y la app Reproductor.
+// Reproductor compartido del mini sistema. Lo usan la lista del Descargador y la app Reproductor.
+// Cada canción se baja completa a la memoria antes de sonar (con porcentaje) y se reproduce
+// desde ahí: el servidor pasa por Tailscale Funnel y cada pedido tarda más de un segundo,
+// así que transmitirla por pedazos la dejaba pegada. Mientras suena una, se precarga la siguiente.
 // El audio pasa por un AnalyserNode de la Web Audio API para los visualizadores.
+const KEEP = 3; // canciones guardadas en memoria a la vez (anterior, actual y siguiente)
+
+// 0,1 s de silencio en WAV. Se reproduce dentro del clic para "desbloquear" el audio en
+// Safari/iPhone, porque la canción real empieza después, cuando termina de bajarse.
+function silentWav() {
+  const n = 800;
+  const v = new DataView(new ArrayBuffer(44 + n));
+  const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  str(36, "data"); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([v], { type: "audio/wav" }));
+}
+
 export function usePlayer(files = []) {
   const audioRef = useRef(null);
   const graph = useRef(null); // { ctx, analyser }
@@ -16,6 +33,10 @@ export function usePlayer(files = []) {
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.9);
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState(0); // % bajado de la canción que se está cargando
+  const cache = useRef(new Map()); // id -> { promise, url, controller, listeners }
+  const loadToken = useRef(0); // invalida cargas viejas si se elige otra canción
+  const unlocked = useRef(false);
 
   filesRef.current = files;
 
@@ -24,20 +45,22 @@ export function usePlayer(files = []) {
       const a = new Audio();
       // Pide el MP3 con CORS para poder analizarlo (el servidor ya lo permite).
       a.crossOrigin = "anonymous";
-      a.preload = "metadata";
+      a.preload = "auto";
       a.volume = volume;
-      a.addEventListener("timeupdate", () => setTime(a.currentTime));
-      a.addEventListener("durationchange", () => setDuration(Number.isFinite(a.duration) ? a.duration : 0));
-      a.addEventListener("playing", () => { setPlaying(true); setLoading(false); });
-      a.addEventListener("pause", () => setPlaying(false));
-      a.addEventListener("waiting", () => setLoading(true));
+      // Los eventos del silencio de desbloqueo no cuentan.
+      const real = () => !a.dataset.silent;
+      a.addEventListener("timeupdate", () => real() && setTime(a.currentTime));
+      a.addEventListener("durationchange", () => real() && setDuration(Number.isFinite(a.duration) ? a.duration : 0));
+      a.addEventListener("playing", () => { if (real()) { setPlaying(true); setLoading(false); } });
+      a.addEventListener("pause", () => real() && setPlaying(false));
       a.addEventListener("error", () => {
-        if (!a.getAttribute("src")) return;
+        if (!a.getAttribute("src") || !real()) return;
         setPlaying(false);
         setLoading(false);
         setError("No pude reproducir esa canción. Puede que ya haya expirado.");
       });
       a.addEventListener("ended", () => {
+        if (!real()) return;
         if (!step(1)) { setPlaying(false); setTime(0); a.currentTime = 0; }
       });
       audioRef.current = a;
@@ -66,17 +89,107 @@ export function usePlayer(files = []) {
     if (graph.current.ctx.state === "suspended") graph.current.ctx.resume().catch(() => {});
   }
 
+  // Baja una canción completa a la memoria. Si ya está (o se está bajando), reusa esa descarga.
+  function fetchTrack(file, onProgress) {
+    const c = cache.current;
+    let entry = c.get(file.id);
+    if (entry) {
+      if (onProgress) entry.listeners.add(onProgress);
+      return entry.promise;
+    }
+    const controller = new AbortController();
+    entry = { url: null, controller, listeners: new Set(onProgress ? [onProgress] : []) };
+    entry.promise = (async () => {
+      const res = await fetch(`${API}${file.downloadPath}`, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const total = Number(res.headers.get("content-length")) || file.size || 0;
+      let blob;
+      const reader = res.body?.getReader?.();
+      if (!reader) {
+        blob = await res.blob();
+      } else {
+        const chunks = [];
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          if (total) entry.listeners.forEach((fn) => fn(Math.min(1, received / total)));
+        }
+        blob = new Blob(chunks, { type: "audio/mpeg" });
+      }
+      entry.url = URL.createObjectURL(blob);
+      return entry.url;
+    })();
+    entry.promise.catch(() => {
+      if (c.get(file.id) === entry) c.delete(file.id); // así se puede reintentar
+    });
+    c.set(file.id, entry);
+    return entry.promise;
+  }
+
+  // Deja en memoria solo la anterior, la actual y la siguiente.
+  function prune(keepIds) {
+    for (const [id, entry] of cache.current) {
+      if (keepIds.includes(id) || cache.current.size <= KEEP) continue;
+      entry.controller.abort();
+      if (entry.url) URL.revokeObjectURL(entry.url);
+      cache.current.delete(id);
+    }
+  }
+
+  function clearCache() {
+    for (const entry of cache.current.values()) {
+      entry.controller.abort();
+      if (entry.url) URL.revokeObjectURL(entry.url);
+    }
+    cache.current.clear();
+  }
+
+  function prefetchAround(file) {
+    const list = filesRef.current;
+    const i = list.findIndex((f) => f.id === file.id);
+    const next = list[i + 1];
+    prune([list[i - 1]?.id, file.id, next?.id].filter(Boolean));
+    if (next) fetchTrack(next).catch(() => {});
+  }
+
   function load(file) {
     const a = audio();
     connect();
+    // Primer clic: desbloquea el audio con un silencio mientras baja la canción.
+    if (!unlocked.current) {
+      unlocked.current = true;
+      a.dataset.silent = "1";
+      a.src = silentWav();
+      a.play().catch(() => {});
+    } else {
+      a.pause();
+    }
+    const token = ++loadToken.current;
     a.dataset.id = file.id;
-    a.src = `${API}${file.downloadPath}`;
     setCurrent(file.id);
     setTime(0);
     setDuration(0);
     setError("");
     setLoading(true);
-    a.play().catch(() => setLoading(false));
+    setPlaying(false);
+    setProgress(0);
+    fetchTrack(file, (p) => token === loadToken.current && setProgress(Math.round(p * 100)))
+      .then((url) => {
+        if (token !== loadToken.current) return;
+        delete a.dataset.silent;
+        a.src = url;
+        setProgress(100);
+        a.play().catch(() => setLoading(false));
+        prefetchAround(file);
+      })
+      .catch((err) => {
+        if (token !== loadToken.current || err?.name === "AbortError") return;
+        setLoading(false);
+        setError("No pude cargar esa canción. Puede que ya haya expirado o que el servidor esté lento.");
+      });
   }
 
   // Salta a la canción siguiente (dir 1) o anterior (dir -1). Devuelve false si no hay.
@@ -96,6 +209,7 @@ export function usePlayer(files = []) {
     if (!file) file = filesRef.current.find((f) => f.id === current) || filesRef.current[0];
     if (!file) return;
     if (current !== file.id) return load(file);
+    if (loading) return; // todavía se está bajando
     connect();
     if (a.paused) a.play().catch(() => {});
     else a.pause();
@@ -131,9 +245,11 @@ export function usePlayer(files = []) {
   function unload() {
     const a = audioRef.current;
     if (!a) return;
+    loadToken.current++;
     a.pause();
     a.removeAttribute("src");
     a.load();
+    clearCache();
     setCurrent(null);
     setPlaying(false);
     setLoading(false);
@@ -150,6 +266,7 @@ export function usePlayer(files = []) {
   useEffect(() => () => {
     const a = audioRef.current;
     if (a) { a.pause(); a.removeAttribute("src"); }
+    clearCache();
     graph.current?.ctx.close().catch(() => {});
   }, []);
 
@@ -158,7 +275,7 @@ export function usePlayer(files = []) {
   const getAnalyser = useCallback(() => graph.current?.analyser || null, []);
 
   return {
-    files, current, currentFile, playing, loading, time, duration, volume, error,
+    files, current, currentFile, playing, loading, progress, time, duration, volume, error,
     toggle, next, prev, seek, halt, setVolume, getAnalyser,
   };
 }

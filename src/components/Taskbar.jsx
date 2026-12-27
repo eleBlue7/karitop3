@@ -109,8 +109,8 @@ export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onO
       {menuOpen && (
         <div className="start-menu" role="menu" aria-label="Menú inicio">
           <div className="start-menu-head">
-            <img src={`${import.meta.env.BASE_URL}gifs/eleemo.gif`} alt="" width="44" height="44" />
-            <span>ele</span>
+            <img src={`${import.meta.env.BASE_URL}gifs/pfp.gif`} alt="" width="44" height="44" />
+            <span>Jaz</span>
           </div>
           <div className="start-menu-body">
             {[...apps, ...systemApps].map((app, i) => (
@@ -125,7 +125,9 @@ export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onO
                   setMenuOpen(false);
                 }}
               >
-                <span className="start-menu-icon" aria-hidden="true">{app.icon}</span>
+                <span className="start-menu-icon" aria-hidden="true" style={app.iconBg ? { "--icon-bg": app.iconBg } : undefined}>
+                  {app.icon}
+                </span>
                 <span>
                   <strong>{app.label}</strong>
                   <small>{app.subtitle}</small>
@@ -165,7 +167,9 @@ export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onO
             {t.busy ? (
               <span className="task-spinner" aria-hidden="true" />
             ) : (
-              <span className="task-icon" aria-hidden="true">{t.icon}</span>
+              <span className="task-icon" aria-hidden="true" style={t.iconBg ? { "--icon-bg": t.iconBg } : undefined}>
+                {t.icon}
+              </span>
             )}
             <span className="task-label">{t.title}</span>
           </button>

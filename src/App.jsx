@@ -15,6 +15,7 @@ import Nena from "./components/Nena";
 import Taskbar from "./components/Taskbar";
 // import MiiWalker from "./components/MiiWalker"; // Mii de Jaz: desactivado por ahora
 import BrawlCard from "./components/BrawlCard";
+import Watermark from "./components/Watermark";
 
 // Componente de cada aplicación del registro (src/apps/registry.js).
 const APP_COMPONENTS = {
@@ -87,15 +88,10 @@ export default function App() {
       className={`karito-app${music.processing ? " is-busy" : ""}`}
       style={{ "--wallpaper": `url("${wallpaperUrl(wallpaper)}")`, "--wallpaper-color": wallpaper.color }}
     >
-      <header className="site-header desktop-brand">
-        <span className="brand" aria-label="Karitop3">
-          <span className="brand-seal" aria-hidden="true">音</span>
-          <span>KARITOP3</span>
-        </span>
-      </header>
 
       {/* <MiiWalker /> */}
       <Desktop apps={APPS} onOpen={openApp} />
+      <Watermark />
 
       {order.map((id) => {
         const app = getApp(id);
@@ -105,6 +101,7 @@ export default function App() {
           appId: id,
           title: app.title,
           icon: app.icon,
+          iconBg: app.iconBg,
           minimized: wins[id].minimized,
           onMinimize: (m) => setMinimized(id, m),
           onClose: () => closeApp(id),
@@ -135,6 +132,7 @@ export default function App() {
           id,
           title: getApp(id)?.title || id,
           icon: getApp(id)?.icon,
+          iconBg: getApp(id)?.iconBg,
           minimized: wins[id]?.minimized,
           focused: id === focusedId,
           busy: Boolean(busy[id]),

@@ -57,7 +57,9 @@ export default function Player({ player, windowProps, onOpenApp }) {
               {currentFile ? `${title} ✦ ${title} ✦ ` : title}
             </span>
           </div>
-          <span className="player-time">{formatTime(time)} / {formatTime(duration)}</span>
+          <span className="player-time">
+            {loading && currentFile ? `cargando ${player.progress}%` : `${formatTime(time)} / ${formatTime(duration)}`}
+          </span>
         </div>
 
         <input
