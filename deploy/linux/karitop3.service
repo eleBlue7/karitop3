@@ -1,0 +1,26 @@
+[Unit]
+Description=Karitop3 backend (yt-dlp + ffmpeg)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=karitop3
+Group=karitop3
+WorkingDirectory=/opt/karitop3
+EnvironmentFile=/etc/karitop3.env
+# /tmp en Arch vive en RAM (máximo 4 GB con 8 GB de RAM): los MP3 van al disco.
+Environment=TMPDIR=/var/lib/karitop3/tmp
+StateDirectory=karitop3
+ExecStartPre=/usr/bin/mkdir -p /var/lib/karitop3/tmp
+ExecStart=/usr/bin/node /opt/karitop3/server.js
+Restart=always
+RestartSec=5
+KillMode=mixed
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/karitop3
+
+[Install]
+WantedBy=multi-user.target
