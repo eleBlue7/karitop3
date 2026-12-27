@@ -1,90 +1,115 @@
 import { useState } from "react";
 import "./App.css";
 import { useMusicJobs } from "./hooks/useMusicJobs";
-import DraggableWindow from "./components/DraggableWindow";
-import ConverterCard from "./components/ConverterCard";
-import SongList from "./components/SongList";
-import Notice from "./components/Notice";
+import { APPS, getApp } from "./apps/registry";
+import Downloader from "./apps/Downloader";
+import Desktop from "./components/Desktop";
 import CreatorCredit from "./components/CreatorCredit";
+import Nena from "./components/Nena";
+import Taskbar from "./components/Taskbar";
 
-// Pantalla principal: una ventana XP con pestañas tipo navegador.
+// Componente de cada aplicación del registro (src/apps/registry.js).
+const APP_COMPONENTS = {
+  descargador: Downloader,
+};
+
+// Frases que canta la Nena en su globo (van rotando, una cada 10 segundos).
+const NENA_LINES = [
+  "Creo que soy una más\nDe las personas que rodean tu labial",
+  "Me siento feo, me siento mal\nPero no dejo de pensar en tu inicial",
+  "Y en tus caderas, qué pasajero\nYo quiero que me quieras como yo te quiero",
+  "Sé que tú no eres así, superficial\nMuéstrame algo que se sienta más real",
+];
+
+const Z_BASE = 30; // las ventanas quedan bajo la Nena (50) y la barra de tareas (60)
+
+// Mini sistema estilo Windows XP: escritorio con íconos, ventanas y barra de tareas.
 export default function App() {
-  const [tab, setTab] = useState("link");
-  const [url, setUrl] = useState("");
   const music = useMusicJobs();
-  const count = music.job?.files?.length || 0;
+  // Ventanas abiertas: id -> { minimized }. "order" va de atrás hacia adelante.
+  const [wins, setWins] = useState({});
+  const [order, setOrder] = useState([]);
 
-  const tabs = [
-    { id: "link", label: "01 · Enlace" },
-    { id: "list", label: `02 · Colección (${count})`, disabled: count === 0 },
-  ];
+  const visible = order.filter((id) => wins[id] && !wins[id].minimized);
+  const focusedId = visible[visible.length - 1] || "";
 
-  async function submit(event) {
-    event.preventDefault();
-    const link = url.trim();
-    const hasCurrent = Boolean(music.job) || music.processing;
-    if (hasCurrent && !window.confirm("Se borrará lo que está ahora en pantalla. ¿Continuar?")) return;
-    music.reset();
-    setTab("link");
-    if (await music.start(link)) setUrl("");
+  // Trae una ventana al frente (sin re-render si ya lo está).
+  const bringToFront = (id) =>
+    setOrder((o) => (o[o.length - 1] === id ? o : [...o.filter((x) => x !== id), id]));
+
+  function openApp(id) {
+    setWins((w) => ({ ...w, [id]: { minimized: false } }));
+    bringToFront(id);
   }
+
+  function closeApp(id) {
+    setWins((w) => {
+      const next = { ...w };
+      delete next[id];
+      return next;
+    });
+    setOrder((o) => o.filter((x) => x !== id));
+  }
+
+  function setMinimized(id, minimized) {
+    setWins((w) => (w[id] ? { ...w, [id]: { ...w[id], minimized } } : w));
+    if (!minimized) bringToFront(id);
+  }
+
+  // Como en XP: si está al frente se minimiza; si no, se restaura y pasa al frente.
+  function onTaskClick(id) {
+    if (!wins[id]) return;
+    if (wins[id].minimized) setMinimized(id, false);
+    else if (id === focusedId) setMinimized(id, true);
+    else bringToFront(id);
+  }
+
+  const busy = { descargador: music.processing };
 
   return (
     <div className="karito-app">
-      <div className="page-shell mx-auto">
-        <header className="site-header">
-          <a className="brand" href="#inicio" aria-label="Karitop3, inicio">
-            <span className="brand-seal" aria-hidden="true">音</span>
-            <span>KARITOP3</span>
-          </a>
-        </header>
+      <header className="site-header desktop-brand">
+        <span className="brand" aria-label="Karitop3">
+          <span className="brand-seal" aria-hidden="true">音</span>
+          <span>KARITOP3</span>
+        </span>
+      </header>
 
-        <main id="inicio">
-          <DraggableWindow title="Karitop3 · Descargador" tabs={tabs} activeTab={tab} onTab={setTab}>
-            {tab === "link" || count === 0 ? (
-              <ConverterCard
-                url={url}
-                setUrl={setUrl}
-                onSubmit={submit}
-                processing={music.processing}
-                starting={music.starting}
-                kind={music.kind}
-                count={count}
-                onCancel={music.cancel}
-              />
-            ) : (
-              <SongList
-                files={music.job.files}
-                processing={music.processing}
-                downloading={music.downloading}
-                downloadingId={music.downloadingId}
-                all={music.all}
-                progress={music.progress}
-                onOne={music.downloadOne}
-                onAll={music.downloadAll}
-                expiresAt={music.job.expiresAt}
-              />
-            )}
+      <Desktop apps={APPS} onOpen={openApp} />
 
-            <div className="feedback-stack">
-              {music.warning && <Notice tone="info">{music.warning}</Notice>}
-              {(music.error || music.job?.error) && <Notice>{music.error || music.job.error}</Notice>}
-              {music.job?.status === "cancelled" && (
-                <Notice tone="info">
-                  Tanda cancelada. Estas son las canciones que alcanzaron a guardarse. Puedes pegar otro enlace.
-                </Notice>
-              )}
-              {music.success && <Notice tone="success">{music.success}</Notice>}
-            </div>
-          </DraggableWindow>
-        </main>
+      {order.map((id) => {
+        const app = getApp(id);
+        const AppComponent = APP_COMPONENTS[id];
+        if (!app || !AppComponent || !wins[id]) return null;
+        const windowProps = {
+          title: app.title,
+          icon: app.icon,
+          minimized: wins[id].minimized,
+          onMinimize: (m) => setMinimized(id, m),
+          onClose: () => closeApp(id),
+          onFocus: () => bringToFront(id),
+          focused: id === focusedId,
+          zIndex: Z_BASE + order.indexOf(id),
+        };
+        return <AppComponent key={id} music={music} windowProps={windowProps} />;
+      })}
 
-        <footer className="site-footer">
-          <span>KARITOP3 <span className="footer-star">✦</span></span>
-        </footer>
+      <CreatorCredit />
+      <Nena message={NENA_LINES} />
 
-        <CreatorCredit />
-      </div>
+      <Taskbar
+        apps={APPS}
+        tasks={order.map((id) => ({
+          id,
+          title: getApp(id)?.title || id,
+          icon: getApp(id)?.icon,
+          minimized: wins[id]?.minimized,
+          focused: id === focusedId,
+          busy: Boolean(busy[id]),
+        }))}
+        onTaskClick={onTaskClick}
+        onOpenApp={openApp}
+      />
     </div>
   );
 }
