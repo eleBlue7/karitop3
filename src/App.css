@@ -1370,3 +1370,14 @@ button:disabled, input:disabled { cursor: var(--cur-arrow); }
   .watermark { left: 8px; font-size: 9px; }
   .watermark-title { font-size: 11px; }
 }
+
+/* ───────── Esquina superior derecha: Brawl Stars arriba, firma abajo ───────── */
+.corner-stack {
+  position: fixed; top: 12px; right: 12px; z-index: 20;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.corner-stack .brawl-card,
+.corner-stack .creator-credit { position: static; }
+@media (max-width: 600px) {
+  .corner-stack { top: 8px; right: 8px; gap: 6px; }
+}

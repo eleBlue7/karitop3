@@ -121,8 +121,11 @@ export default function App() {
         );
       })}
 
-      <CreatorCredit />
-      <BrawlCard />
+      {/* Esquina superior derecha: Brawl Stars arriba y la firma debajo. */}
+      <div className="corner-stack">
+        <BrawlCard />
+        <CreatorCredit />
+      </div>
       <Nena message={NENA_LINES} />
 
       <Taskbar
