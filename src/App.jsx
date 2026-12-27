@@ -1,16 +1,27 @@
 import { useState } from "react";
 import "./App.css";
 import { useMusicJobs } from "./hooks/useMusicJobs";
-import { APPS, getApp } from "./apps/registry";
+import { APPS, SYSTEM_APPS, getApp } from "./apps/registry";
 import Downloader from "./apps/Downloader";
+import Player from "./apps/Player";
+import Escrito from "./apps/Escrito";
+import Settings from "./apps/Settings";
+import { useSettings } from "./hooks/useSettings";
+import { getWallpaper, wallpaperUrl } from "./lib/wallpapers";
+import { usePlayer } from "./hooks/usePlayer";
 import Desktop from "./components/Desktop";
 import CreatorCredit from "./components/CreatorCredit";
 import Nena from "./components/Nena";
 import Taskbar from "./components/Taskbar";
+import MiiWalker from "./components/MiiWalker";
+import BrawlCard from "./components/BrawlCard";
 
 // Componente de cada aplicación del registro (src/apps/registry.js).
 const APP_COMPONENTS = {
   descargador: Downloader,
+  reproductor: Player,
+  escrito: Escrito,
+  configuracion: Settings,
 };
 
 // Frases que canta la Nena en su globo (van rotando, una cada 10 segundos).
@@ -26,6 +37,11 @@ const Z_BASE = 30; // las ventanas quedan bajo la Nena (50) y la barra de tareas
 // Mini sistema estilo Windows XP: escritorio con íconos, ventanas y barra de tareas.
 export default function App() {
   const music = useMusicJobs();
+  // El reproductor vive aquí: la música sigue aunque se cierren las ventanas.
+  const player = usePlayer(music.job?.files || []);
+  // Preferencias guardadas en el navegador (fondo de pantalla).
+  const settings = useSettings();
+  const wallpaper = getWallpaper(settings.wallpaper);
   // Ventanas abiertas: id -> { minimized }. "order" va de atrás hacia adelante.
   const [wins, setWins] = useState({});
   const [order, setOrder] = useState([]);
@@ -67,7 +83,10 @@ export default function App() {
   const busy = { descargador: music.processing };
 
   return (
-    <div className="karito-app">
+    <div
+      className={`karito-app${music.processing ? " is-busy" : ""}`}
+      style={{ "--wallpaper": `url("${wallpaperUrl(wallpaper)}")`, "--wallpaper-color": wallpaper.color }}
+    >
       <header className="site-header desktop-brand">
         <span className="brand" aria-label="Karitop3">
           <span className="brand-seal" aria-hidden="true">音</span>
@@ -75,6 +94,7 @@ export default function App() {
         </span>
       </header>
 
+      <MiiWalker />
       <Desktop apps={APPS} onOpen={openApp} />
 
       {order.map((id) => {
@@ -82,6 +102,7 @@ export default function App() {
         const AppComponent = APP_COMPONENTS[id];
         if (!app || !AppComponent || !wins[id]) return null;
         const windowProps = {
+          appId: id,
           title: app.title,
           icon: app.icon,
           minimized: wins[id].minimized,
@@ -91,14 +112,25 @@ export default function App() {
           focused: id === focusedId,
           zIndex: Z_BASE + order.indexOf(id),
         };
-        return <AppComponent key={id} music={music} windowProps={windowProps} />;
+        return (
+          <AppComponent
+            key={id}
+            music={music}
+            player={player}
+            settings={settings}
+            windowProps={windowProps}
+            onOpenApp={openApp}
+          />
+        );
       })}
 
       <CreatorCredit />
+      <BrawlCard />
       <Nena message={NENA_LINES} />
 
       <Taskbar
         apps={APPS}
+        systemApps={SYSTEM_APPS}
         tasks={order.map((id) => ({
           id,
           title: getApp(id)?.title || id,

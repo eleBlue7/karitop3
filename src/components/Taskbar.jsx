@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { API } from "../lib/config";
 
 // Barra de tareas estilo Windows XP: botón inicio con su menú, botón de la
@@ -75,7 +75,7 @@ function VolumeIcon() {
   );
 }
 
-export default function Taskbar({ apps, tasks, onTaskClick, onOpenApp }) {
+export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onOpenApp }) {
   const now = useClock();
   const server = useServerStatus();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -113,12 +113,13 @@ export default function Taskbar({ apps, tasks, onTaskClick, onOpenApp }) {
             <span>ele</span>
           </div>
           <div className="start-menu-body">
-            {apps.map((app) => (
+            {[...apps, ...systemApps].map((app, i) => (
+              <Fragment key={app.id}>
+              {i === apps.length && <hr className="start-menu-sep" />}
               <button
-                key={app.id}
                 type="button"
                 role="menuitem"
-                className="start-menu-item"
+                className={`start-menu-item${app.startOnly ? " is-system" : ""}`}
                 onClick={() => {
                   onOpenApp(app.id);
                   setMenuOpen(false);
@@ -130,6 +131,7 @@ export default function Taskbar({ apps, tasks, onTaskClick, onOpenApp }) {
                   <small>{app.subtitle}</small>
                 </span>
               </button>
+              </Fragment>
             ))}
           </div>
           <div className="start-menu-foot">
@@ -155,6 +157,7 @@ export default function Taskbar({ apps, tasks, onTaskClick, onOpenApp }) {
             key={t.id}
             type="button"
             className="task-button"
+            data-task={t.id}
             aria-pressed={t.focused}
             title={t.title}
             onClick={() => onTaskClick(t.id)}

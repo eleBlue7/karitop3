@@ -178,6 +178,79 @@ async function processJob(job, url, mode) {
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
+// ───────── Brawl Stars: perfil y últimas partidas de una cuenta ─────────
+// La API oficial no se puede llamar desde el navegador y su clave solo funciona
+// desde las IP registradas, así que pasa por aquí. Por defecto usa el proxy de
+// RoyaleAPI (IP fija 45.79.218.79, la que se registra al crear la clave).
+//   BRAWL_API_KEY=...   BRAWL_TAG=RLGYGUQ9V   (en /etc/karitop3.env)
+const BRAWL_API_KEY = process.env.BRAWL_API_KEY || "";
+const BRAWL_TAG = (process.env.BRAWL_TAG || "").replace(/^#/, "").toUpperCase();
+const BRAWL_API_URL = (process.env.BRAWL_API_URL || "https://bsproxy.royaleapi.dev/v1").replace(/\/+$/, "");
+const BRAWL_CACHE_MS = 60 * 1000;
+let brawlCache = { at: 0, data: null };
+
+async function brawlFetch(pathname) {
+  const res = await fetch(`${BRAWL_API_URL}${pathname}`, {
+    headers: { Authorization: `Bearer ${BRAWL_API_KEY}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Brawl Stars respondió ${res.status}`);
+  return res.json();
+}
+
+// "20251227T183012.000Z" -> milisegundos
+const brawlTime = (t) => Date.parse(String(t).replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/, "$1-$2-$3T$4:$5:$6")) || null;
+
+function brawlSummary(player, log) {
+  const items = log?.items || [];
+  const battles = items.map((b) => ({
+    time: brawlTime(b.battleTime),
+    mode: b.event?.mode || b.battle?.mode || "",
+    map: b.event?.map || "",
+    result: b.battle?.result || (b.battle?.rank ? (b.battle.rank <= (b.battle.mode === "duoShowdown" ? 2 : 4) ? "victory" : "defeat") : ""),
+    rank: b.battle?.rank ?? null,
+    trophyChange: b.battle?.trophyChange ?? 0,
+  }));
+  const top = [...(player.brawlers || [])].sort((a, b) => b.trophies - a.trophies)[0];
+  return {
+    tag: player.tag,
+    name: player.name,
+    nameColor: player.nameColor ? `#${String(player.nameColor).slice(-6)}` : null,
+    iconId: player.icon?.id ?? null,
+    trophies: player.trophies,
+    highestTrophies: player.highestTrophies,
+    expLevel: player.expLevel,
+    victories3v3: player["3vs3Victories"] ?? 0,
+    soloVictories: player.soloVictories ?? 0,
+    duoVictories: player.duoVictories ?? 0,
+    club: player.club?.name || null,
+    brawlerCount: player.brawlers?.length ?? 0,
+    topBrawler: top ? { id: top.id, name: top.name, trophies: top.trophies } : null,
+    record: {
+      wins: battles.filter((b) => b.result === "victory").length,
+      losses: battles.filter((b) => b.result === "defeat").length,
+    },
+    battles: battles.slice(0, 5),
+    updatedAt: Date.now(),
+  };
+}
+
+app.get("/api/brawl", async (_req, res) => {
+  if (!BRAWL_API_KEY || !BRAWL_TAG) return res.status(503).json({ error: "Brawl Stars no está configurado." });
+  if (brawlCache.data && Date.now() - brawlCache.at < BRAWL_CACHE_MS) return res.json(brawlCache.data);
+  try {
+    const tag = encodeURIComponent(`#${BRAWL_TAG}`);
+    const [player, log] = await Promise.all([brawlFetch(`/players/${tag}`), brawlFetch(`/players/${tag}/battlelog`)]);
+    brawlCache = { at: Date.now(), data: brawlSummary(player, log) };
+    res.json(brawlCache.data);
+  } catch (err) {
+    console.error("Brawl Stars:", err.message);
+    // Si falla, entrega lo último que había (marcado como viejo).
+    if (brawlCache.data) return res.json({ ...brawlCache.data, stale: true });
+    res.status(502).json({ error: "No pude consultar Brawl Stars." });
+  }
+});
+
 app.post("/api/jobs", (req, res) => {
   const url = String(req.body?.url || "").trim();
   const mode = req.body?.mode === "playlist" ? "playlist" : "single";
@@ -248,4 +321,5 @@ setInterval(async () => {
 app.listen(PORT, () => {
   console.log(`Karitop3 backend en http://localhost:${PORT}`);
   console.log(`Cookies desde: ${COOKIES_FILE || COOKIES_BROWSER}`);
+  console.log(`Brawl Stars: ${BRAWL_API_KEY && BRAWL_TAG ? `#${BRAWL_TAG}` : "sin configurar"}`);
 });

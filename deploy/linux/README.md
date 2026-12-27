@@ -74,6 +74,39 @@ En Netlify, en Site configuration > Environment variables, pon
 Actualiza también `.env.production` en el repo para que no se pierda.
 Desde ahí ya puedes apagar cloudflared en tu Mac.
 
+## 6. Brawl Stars (tarjeta bajo la firma)
+
+La clave de la API de Brawl Stars solo funciona desde las IP que registras al crearla.
+Como la IP de la casa puede cambiar, el backend consulta a través del proxy de RoyaleAPI,
+que tiene una IP fija.
+
+1. Entra a https://developer.brawlstars.com, crea una cuenta y una clave nueva (*Create New Key*).
+   En **Allowed IP Addresses** pon: `45.79.218.79` (la IP del proxy de RoyaleAPI).
+2. En el notebook, agrega la clave y el tag de la cuenta (sin #) al archivo de configuración:
+
+   ```bash
+   sudo nano /etc/karitop3.env
+   ```
+
+   ```
+   BRAWL_API_KEY=pega_aquí_la_clave
+   BRAWL_TAG=RLGYGUQ9V
+   ```
+
+3. Actualiza el código y reinicia:
+
+   ```bash
+   cd ~/karitop3 && git pull
+   sudo install -m 644 server.js /opt/karitop3/server.js
+   sudo systemctl restart karitop3
+   curl -s http://127.0.0.1:3001/api/brawl | head -c 300
+   ```
+
+   Si responde con el nombre y los trofeos, la tarjeta aparece sola en la página.
+   El log de arranque (`journalctl -u karitop3 -n 20`) dice `Brawl Stars: #RLGYGUQ9V` si quedó configurado.
+
+La clave nunca llega al navegador: solo vive en `/etc/karitop3.env`.
+
 ## Comandos útiles
 
 ```bash

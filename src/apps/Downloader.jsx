@@ -7,7 +7,7 @@ import Notice from "../components/Notice";
 // App "Descargador MP3": ventana con pestañas Enlace y Colección.
 // El estado de las descargas (music) vive en App, así una tanda sigue
 // avanzando aunque se cierre la ventana.
-export default function Downloader({ music, windowProps }) {
+export default function Downloader({ music, player, windowProps, onOpenApp }) {
   const [tab, setTab] = useState("link");
   const [url, setUrl] = useState("");
   const count = music.job?.files?.length || 0;
@@ -51,6 +51,8 @@ export default function Downloader({ music, windowProps }) {
           onOne={music.downloadOne}
           onAll={music.downloadAll}
           expiresAt={music.job.expiresAt}
+          preview={player}
+          onOpenPlayer={() => onOpenApp("reproductor")}
         />
       )}
 
