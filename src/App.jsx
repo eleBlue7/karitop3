@@ -13,7 +13,7 @@ import Desktop from "./components/Desktop";
 import CreatorCredit from "./components/CreatorCredit";
 import Nena from "./components/Nena";
 import Taskbar from "./components/Taskbar";
-import MiiWalker from "./components/MiiWalker";
+// import MiiWalker from "./components/MiiWalker"; // Mii de Jaz: desactivado por ahora
 import BrawlCard from "./components/BrawlCard";
 
 // Componente de cada aplicación del registro (src/apps/registry.js).
@@ -94,7 +94,7 @@ export default function App() {
         </span>
       </header>
 
-      <MiiWalker />
+      {/* <MiiWalker /> */}
       <Desktop apps={APPS} onOpen={openApp} />
 
       {order.map((id) => {
