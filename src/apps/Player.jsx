@@ -21,7 +21,9 @@ export default function Player({ player, windowProps, onOpenApp }) {
     else el?.requestFullscreen?.().catch(() => {});
   }
 
-  const title = currentFile?.title || (files.length ? "Elige una canción ♫" : "Sin canciones todavía");
+  const title = currentFile
+    ? [currentFile.title, currentFile.artist].filter(Boolean).join(" · ")
+    : files.length ? "Elige una canción ♫" : "Sin canciones todavía";
 
   return (
     <DraggableWindow {...windowProps}>
@@ -127,7 +129,7 @@ export default function Player({ player, windowProps, onOpenApp }) {
                   onClick={() => player.toggle(f)}
                 >
                   <span className="pl-num">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="pl-title">{f.title}</span>
+                  <span className="pl-title">{f.artist ? `${f.title} · ${f.artist}` : f.title}</span>
                   {f.id === player.current && <span className="pl-state">{playing ? "♪" : "॥"}</span>}
                 </button>
               </li>
@@ -135,8 +137,11 @@ export default function Player({ player, windowProps, onOpenApp }) {
           </ol>
         ) : (
           <div className="player-empty">
-            <p>Aquí aparecen las canciones de tu tanda.</p>
-            <button type="button" onClick={() => onOpenApp("descargador")}>Abrir el Descargador</button>
+            <p>Aquí aparecen las canciones de tu tanda o de Mi música.</p>
+            <div className="player-empty-actions">
+              <button type="button" onClick={() => onOpenApp("musica")}>Abrir Mi música</button>
+              <button type="button" onClick={() => onOpenApp("descargador")}>Abrir el Descargador</button>
+            </div>
           </div>
         )}
       </div>

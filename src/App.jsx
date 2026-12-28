@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import { useMusicJobs } from "./hooks/useMusicJobs";
 import { APPS, SYSTEM_APPS, getApp } from "./apps/registry";
 import Downloader from "./apps/Downloader";
 import Player from "./apps/Player";
+import Musica from "./apps/Musica";
 import Escrito from "./apps/Escrito";
 import Settings from "./apps/Settings";
 import { useSettings } from "./hooks/useSettings";
 import { getWallpaper, wallpaperUrl } from "./lib/wallpapers";
 import { usePlayer } from "./hooks/usePlayer";
+import { useLibrary } from "./hooks/useLibrary";
+import { useInstall } from "./hooks/useInstall";
+import { linkFor } from "./lib/storage";
+import { API } from "./lib/config";
 import Desktop from "./components/Desktop";
 import CreatorCredit from "./components/CreatorCredit";
 import Nena from "./components/Nena";
@@ -16,11 +21,13 @@ import Taskbar from "./components/Taskbar";
 import MiiWalker from "./components/MiiWalker";
 import BrawlCard from "./components/BrawlCard";
 import Watermark from "./components/Watermark";
+import UpdateBalloon from "./components/UpdateBalloon";
 
 // Componente de cada aplicación del registro (src/apps/registry.js).
 const APP_COMPONENTS = {
   descargador: Downloader,
   reproductor: Player,
+  musica: Musica,
   escrito: Escrito,
   configuracion: Settings,
 };
@@ -40,6 +47,20 @@ export default function App() {
   const music = useMusicJobs();
   // El reproductor vive aquí: la música sigue aunque se cierren las ventanas.
   const player = usePlayer(music.job?.files || []);
+  // "Mi música": canciones guardadas en este aparato o de una carpeta conectada.
+  const library = useLibrary();
+  const installer = useInstall();
+  // Enlace para volver a pedir una tanda expirada (lo recibe el Descargador).
+  const [prefill, setPrefill] = useState(null);
+
+  // Cada canción que entrega el Descargador queda anotada en Mi música › Descargadas.
+  const { recordJob, ready: libraryReady } = library;
+  const jobFiles = music.job?.files;
+  const jobExpires = music.job?.expiresAt;
+  useEffect(() => {
+    if (!libraryReady || !music.job?.files?.length) return;
+    recordJob(music.job, linkFor(music.job.id), (f) => `${API}${f.downloadPath}`);
+  }, [libraryReady, jobFiles?.length, jobExpires]); // eslint-disable-line react-hooks/exhaustive-deps
   // Preferencias guardadas en el navegador (fondo de pantalla).
   const settings = useSettings();
   const wallpaper = getWallpaper(settings.wallpaper);
@@ -81,7 +102,65 @@ export default function App() {
     else bringToFront(id);
   }
 
-  const busy = { descargador: music.processing };
+  const busy = { descargador: music.processing, musica: Boolean(library.busy) };
+
+  // Guarda canciones de la tanda en Mi música (así quedan aunque la tanda expire).
+  const saveToLibrary = (files) =>
+    library.saveItems(
+      files.map((f) => ({
+        name: f.filename,
+        size: f.size,
+        title: f.title,
+        load: async () => {
+          const r = await fetch(`${API}${f.downloadPath}`, { cache: "no-store" });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.blob();
+        },
+      })),
+      "Guardando en Mi música",
+    );
+
+  function redownload(link) {
+    setPrefill({ link, at: Date.now() });
+    openApp("descargador");
+  }
+
+  // Canciones que llegan de afuera ("Compartir" en Android o "Abrir con" en el PC):
+  // se guardan en Mi música y empiezan a sonar.
+  async function receiveFiles(files) {
+    if (!files.length) return;
+    openApp("musica");
+    const ids = await library.importFiles(files);
+    const queue = await library.playablesFor(ids);
+    if (queue.length) player.playList(queue, queue[0]);
+  }
+
+  // Al abrir la app: ¿viene de "Compartir" o de "Abrir con"? (corre una sola vez)
+  useEffect(() => {
+    if (!libraryReady) return;
+    const params = new URLSearchParams(location.search);
+    const link = params.get("enlace");
+    const shared = params.has("compartido");
+    if (link || shared) history.replaceState(null, "", location.pathname);
+    if (link) setTimeout(() => redownload(link)); // fuera del efecto: abre el Descargador con el enlace
+    if (shared && "caches" in window) {
+      (async () => {
+        const inbox = await caches.open("karitop3-inbox");
+        const files = [];
+        for (const req of await inbox.keys()) {
+          const res = await inbox.match(req);
+          const name = decodeURIComponent(res.headers.get("x-name") || "cancion.mp3");
+          files.push(new File([await res.blob()], name, { type: res.headers.get("content-type") || "audio/mpeg" }));
+          await inbox.delete(req);
+        }
+        receiveFiles(files);
+      })().catch(() => {});
+    }
+    window.launchQueue?.setConsumer(async (launch) => {
+      const files = await Promise.all((launch.files || []).map((h) => h.getFile().catch(() => null)));
+      receiveFiles(files.filter(Boolean));
+    });
+  }, [libraryReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div
@@ -100,7 +179,7 @@ export default function App() {
           files: music.job?.files?.length || 0,
           status: music.job?.status || "",
           error: music.error || player.error,
-          saved: music.success,
+          saved: music.success || library.notice,
           playing: player.playing,
           loading: player.loading,
           track: player.current,
@@ -128,6 +207,10 @@ export default function App() {
             key={id}
             music={music}
             player={player}
+            library={library}
+            onSaveToLibrary={saveToLibrary}
+            onRedownload={redownload}
+            prefill={prefill}
             settings={settings}
             windowProps={windowProps}
             onOpenApp={openApp}
@@ -141,6 +224,7 @@ export default function App() {
       </div>
       <CreatorCredit />
       <Nena message={NENA_LINES} />
+      <UpdateBalloon />
 
       <Taskbar
         apps={APPS}
@@ -156,6 +240,7 @@ export default function App() {
         }))}
         onTaskClick={onTaskClick}
         onOpenApp={openApp}
+        onInstall={installer.canInstall ? installer.install : null}
       />
     </div>
   );

@@ -19,6 +19,14 @@ export const APPS = [
     icon: "♫",
   },
   {
+    id: "musica",
+    title: "Mi música",
+    label: "Mi música",
+    subtitle: "Las canciones de este aparato",
+    icon: "♪",
+    iconBg: "linear-gradient(140deg, #ffd6ec, #f472b6 50%, #9d4edd)",
+  },
+  {
     id: "escrito",
     title: "Fragmento · ele ✧",
     label: "LÉEME ✧",

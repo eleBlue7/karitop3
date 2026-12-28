@@ -7,9 +7,18 @@ import Notice from "../components/Notice";
 // App "Descargador MP3": ventana con pestañas Enlace y Colección.
 // El estado de las descargas (music) vive en App, así una tanda sigue
 // avanzando aunque se cierre la ventana.
-export default function Downloader({ music, player, windowProps, onOpenApp }) {
+export default function Downloader({ music, player, library, onSaveToLibrary, prefill, windowProps, onOpenApp }) {
   const [tab, setTab] = useState("link");
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(prefill?.link || "");
+  // "Volver a bajar" desde Mi música: pone ese enlace en la pestaña Enlace.
+  const [seenPrefill, setSeenPrefill] = useState(prefill);
+  if (prefill !== seenPrefill) {
+    setSeenPrefill(prefill);
+    if (prefill?.link) {
+      setUrl(prefill.link);
+      setTab("link");
+    }
+  }
   const count = music.job?.files?.length || 0;
 
   const tabs = [
@@ -53,6 +62,9 @@ export default function Downloader({ music, player, windowProps, onOpenApp }) {
           expiresAt={music.job.expiresAt}
           preview={player}
           onOpenPlayer={() => onOpenApp("reproductor")}
+          library={library}
+          onSave={onSaveToLibrary}
+          onOpenLibrary={() => onOpenApp("musica")}
         />
       )}
 
@@ -65,6 +77,10 @@ export default function Downloader({ music, player, windowProps, onOpenApp }) {
           </Notice>
         )}
         {music.success && <Notice tone="success">{music.success}</Notice>}
+        {library?.busy && <Notice tone="info">{library.busy.label}</Notice>}
+        {!library?.busy && (library?.notice || library?.error) && (
+          <Notice tone={library.error ? undefined : "success"}>{library.error || library.notice}</Notice>
+        )}
       </div>
     </DraggableWindow>
   );

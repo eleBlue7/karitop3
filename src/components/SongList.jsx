@@ -6,7 +6,13 @@ import { formatTime } from "../hooks/usePlayer";
 // Pestaña 02 · Colección: lista de MP3 con scroll interno.
 export default function SongList({
   files, processing, downloading, downloadingId, all, progress, onOne, onAll, expiresAt, preview, onOpenPlayer,
+  library, onSave, onOpenLibrary,
 }) {
+  // Canciones que ya están en Mi música (mismo nombre y tamaño).
+  const inLibrary = new Set((library?.tracks || []).filter((t) => t.kind === "saved").map((t) => `${t.name}|${t.size}`));
+  const isSaved = (f) => inLibrary.has(`${f.filename}|${f.size}`);
+  const allSaved = files.length > 0 && files.every(isSaved);
+  const saving = Boolean(library?.busy);
   return (
     <section className="results-card" aria-labelledby="results-title">
       <div className="results-heading">
@@ -20,6 +26,17 @@ export default function SongList({
             <button className="secondary-button" onClick={onOpenPlayer} title="Abrir el Reproductor con visualizaciones">
               <Icon name="play" />
               Reproductor
+            </button>
+          )}
+          {onSave && (
+            <button
+              className="secondary-button"
+              disabled={processing || saving}
+              onClick={() => (allSaved ? onOpenLibrary?.() : onSave(files.filter((f) => !isSaved(f))))}
+              title="Guarda las canciones en este aparato: quedan en Mi música aunque la tanda expire"
+            >
+              <Icon name="heart" />
+              {saving ? "Guardando…" : allSaved ? "Ver en Mi música" : "Guardar en Mi música"}
             </button>
           )}
           <button className="secondary-button" disabled={processing || downloading} onClick={onAll}>
@@ -83,6 +100,18 @@ export default function SongList({
                 <p>MP3 <span>·</span> {(file.size / 1048576).toFixed(1)} MB</p>
               )}
             </div>
+            {onSave && (
+              <button
+                type="button"
+                className={`track-save${isSaved(file) ? " is-saved" : ""}`}
+                disabled={saving || isSaved(file)}
+                onClick={() => onSave([file])}
+                aria-label={isSaved(file) ? `${file.title} ya está en Mi música` : `Guardar ${file.title} en Mi música`}
+                title={isSaved(file) ? "Ya está en Mi música" : "Guardar en Mi música"}
+              >
+                {isSaved(file) ? "♥" : "♡"}
+              </button>
+            )}
             <button
               className="track-download"
               disabled={downloading}

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { API, POLL_MS } from "../lib/config";
 import { apiError, isPlaylistUrl, save, sleep } from "../lib/utils";
-import { remember, recover } from "../lib/storage";
+import { remember, recover, saveLink } from "../lib/storage";
 
 // Lógica de tandas.
 // Endpoints: POST /api/jobs, GET /api/jobs/:id,
@@ -99,6 +99,7 @@ export function useMusicJobs() {
       setJob(data);
       setJobId(data.id);
       remember(data.id);
+      saveLink(data.id, link.trim());
       return true;
     } catch (err) {
       setError(

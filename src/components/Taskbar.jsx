@@ -75,7 +75,7 @@ function VolumeIcon() {
   );
 }
 
-export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onOpenApp }) {
+export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onOpenApp, onInstall }) {
   const now = useClock();
   const server = useServerStatus();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -135,6 +135,25 @@ export default function Taskbar({ apps, systemApps = [], tasks, onTaskClick, onO
               </button>
               </Fragment>
             ))}
+            {onInstall && (
+              <button
+                type="button"
+                role="menuitem"
+                className="start-menu-item is-system"
+                onClick={() => {
+                  onInstall();
+                  setMenuOpen(false);
+                }}
+              >
+                <span className="start-menu-icon" aria-hidden="true" style={{ "--icon-bg": "linear-gradient(140deg, #bbf7d0, #22c55e 55%, #15803d)" }}>
+                  ⤓
+                </span>
+                <span>
+                  <strong>Instalar Karito XP</strong>
+                  <small>Como app, con su ícono y a pantalla completa</small>
+                </span>
+              </button>
+            )}
           </div>
           <div className="start-menu-foot">
             KARITOP3 <span aria-hidden="true">✦</span>
