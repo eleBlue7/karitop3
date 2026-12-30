@@ -1,10 +1,12 @@
 /* src/App.css · Windows XP / Y2K
    Mantiene la lógica y los textos del App.jsx del usuario.
    Compatible con Tailwind: conserva index.css y su import en main.jsx.
-   Tahoma se usa si está instalada; en otros sistemas se utiliza una alternativa.
+   Fuente pixelada estilo 2000 (Pixelify Sans y VT323, incluidas en el proyecto: ver main.jsx).
 */
 :root {
-  font-family: Tahoma, Verdana, "Segoe UI", sans-serif;
+  --pixel: "Pixelify Sans", Tahoma, Verdana, sans-serif;
+  --pixel-mono: "VT323", "Lucida Console", "Courier New", monospace;
+  font-family: var(--pixel);
   color: #171627;
   background: #9780ba;
   font-synthesis: none;
@@ -164,7 +166,7 @@ body { margin: 0; min-width: 320px; min-height: 100vh; display: block; }
   font-size: 15px;
 }
 .converter-card h2, .results-card h2 {
-  font-family: Tahoma, Verdana, "Segoe UI", sans-serif;
+  font-family: var(--pixel);
   font-size: clamp(21px, 4.6vw, 27px);
   line-height: 1.25;
   font-weight: bold;
@@ -334,7 +336,7 @@ body { margin: 0; min-width: 320px; min-height: 100vh; display: block; }
   border: 1px solid #7f9db9;
   border-radius: 3px;
   box-shadow: inset 1px 1px #fff, inset -1px -1px #c2bfae, 2px 3px 8px #35205230;
-  font-family: Tahoma, Verdana, sans-serif;
+  font-family: var(--pixel);
   font-size: 11px;
 }
 .creator-credit span { white-space: nowrap; }
@@ -704,7 +706,7 @@ body { min-height: 0; }
   background: linear-gradient(#1f2f86 0%, #3165c4 3%, #3682e5 6%, #4490e6 10%, #3883e5 12%, #2b71e0 15%,
     #2663da 18%, #235bd6 20%, #2258d5 23%, #2157d6 38%, #245ddb 54%, #2562df 86%, #245fdc 89%,
     #2158d4 92%, #1d4ec0 95%, #1941a5 98%);
-  font-family: Tahoma, Verdana, "Segoe UI", sans-serif;
+  font-family: var(--pixel);
   user-select: none;
 }
 .karito-app .taskbar button { font-family: inherit; }
@@ -907,7 +909,7 @@ body { min-height: 0; }
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: repeat(auto-fill, 96px);
-  grid-auto-columns: 84px;
+  grid-auto-columns: 96px; /* la letra pixelada es más ancha */
   align-content: start;
   gap: 2px;
   height: 100%;
@@ -918,7 +920,7 @@ body { min-height: 0; }
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 80px;
+  width: 92px;
   padding: 4px 2px;
   color: #fff;
   background: none;
@@ -945,7 +947,7 @@ body { min-height: 0; }
   line-height: 1.25;
   text-align: center;
   text-shadow: 1px 1px 1px #000, 0 0 3px #000a;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; /* corta entre palabras, no a la mitad */
 }
 .karito-app .desk-icon.is-selected .desk-icon-art { filter: brightness(.7) sepia(.4) hue-rotate(190deg) saturate(2); }
 .karito-app .desk-icon.is-selected .desk-icon-label { background: #316ac5; text-shadow: none; }
@@ -1052,7 +1054,7 @@ body { min-height: 0; }
   display: flex; align-items: center; gap: 10px; padding: 6px 10px;
   background: linear-gradient(#0c1a10, #0a140c); border: 1px solid #000; border-radius: 3px;
   box-shadow: inset 0 1px 6px #000c, 0 1px #ffffff14;
-  color: #8dff9a; font-family: "Lucida Console", "Courier New", monospace; font-size: 12px;
+  color: #8dff9a; font-family: var(--pixel-mono); font-size: 17px;
   text-shadow: 0 0 6px #4dff6a80;
 }
 .player-marquee { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -1124,7 +1126,7 @@ body { min-height: 0; }
 .xp-window.is-maximized.app-escrito .window-body > * { max-width: 820px; }
 .fotolog {
   position: relative; isolation: isolate; min-height: 100%; padding: 0 0 22px;
-  color: #e0e7ff; font-family: Verdana, Tahoma, sans-serif; font-size: 11px; line-height: 1.7;
+  color: #e0e7ff; font-family: var(--pixel); font-size: 11px; line-height: 1.7;
   background:
     radial-gradient(circle, #ffffff55 0 1px, transparent 1.5px) 0 0 / 23px 23px,
     radial-gradient(circle, #a5b4fc55 0 1px, transparent 1.5px) 11px 13px / 31px 31px,
@@ -1146,8 +1148,8 @@ body { min-height: 0; }
   background: linear-gradient(90deg, #6366f1, #4f46e5 60%, #3b82f6);
   border-bottom: 2px dotted #e0e7ff;
 }
-.fl-logo { font: bold italic 22px/1 "Trebuchet MS", Arial, sans-serif; color: #fff; letter-spacing: -.02em; text-shadow: 2px 2px 0 #312e81; }
-.fl-user { font: bold 13px "Trebuchet MS", Arial, sans-serif; color: #eef2ff; }
+.fl-logo { font: bold italic 22px/1 var(--pixel); color: #fff; letter-spacing: -.02em; text-shadow: 2px 2px 0 #312e81; }
+.fl-user { font: bold 13px var(--pixel); color: #eef2ff; }
 .fl-marquee {
   overflow: hidden; white-space: nowrap; padding: 3px 0;
   background: #000; color: #a5b4fc; border-bottom: 1px dashed #a5b4fc80; font-size: 10px; letter-spacing: .08em;
@@ -1183,7 +1185,7 @@ img.fl-gif.is-big { max-height: 320px; object-fit: contain; background: #070726;
   filter: drop-shadow(0 0 4px #6366f1aa) drop-shadow(1px 1px 0 #1e1b4b);
 }
 @keyframes fl-glitter { to { background-position: 6px 12px, 250% 0; } }
-.fl-title { margin: 20px 0 2px; font: bold 26px/1.15 "Trebuchet MS", Arial, sans-serif; letter-spacing: .01em; overflow-wrap: anywhere; }
+.fl-title { margin: 20px 0 2px; font: bold 26px/1.15 var(--pixel); letter-spacing: .01em; overflow-wrap: anywhere; }
 .fl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 12px; color: #818cf8; font-size: 10px; }
 .fl-text p { margin: 0 0 10px; }
 .fl-text p::first-letter { color: #fff; font-weight: bold; }
@@ -1195,11 +1197,11 @@ img.fl-gif.is-big { max-height: 320px; object-fit: contain; background: #070726;
   border: 1px solid #a5b4fc; border-radius: 4px;
   background: radial-gradient(circle at 50% 45%, #a5b4fc55, #1e1b4b 70%);
 }
-.fl-firma { margin-top: 12px; text-align: right; font: bold 17px "Trebuchet MS", Arial, sans-serif; }
+.fl-firma { margin-top: 12px; text-align: right; font: bold 17px var(--pixel); }
 .fl-side { display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
 .fl-blinkie {
   display: grid; place-items: center; min-height: 31px; padding: 2px 4px; text-align: center;
-  font: bold 9px/1.2 Verdana, sans-serif; color: #fff; letter-spacing: .03em;
+  font: bold 9px/1.2 var(--pixel); color: #fff; letter-spacing: .03em;
   border: 1px solid #fff; outline: 1px solid #000;
   background: linear-gradient(90deg, hsl(calc(232deg + var(--h)) 80% 58%), hsl(calc(262deg + var(--h)) 80% 64%));
   text-shadow: 1px 1px #000;
@@ -1288,7 +1290,7 @@ button:disabled, input:disabled { cursor: var(--cur-arrow); }
 .mii-emote {
   position: absolute; left: 70%; top: -6%; z-index: 1;
   min-width: 22px; padding: 3px 6px 4px; border: 1.5px solid #7b6a9c; border-radius: 11px;
-  background: #fff; color: #d6336c; font: 700 14px/1 "Trebuchet MS", system-ui, sans-serif; text-align: center;
+  background: #fff; color: #d6336c; font: 700 14px/1 var(--pixel); text-align: center;
   box-shadow: 0 2px 4px #0003; animation: mii-emote 1.9s ease both;
 }
 .mii-emote::after {
@@ -1543,7 +1545,7 @@ button:disabled, input:disabled { cursor: var(--cur-arrow); }
 /* ───────── Brawl Stars de Jaz, bajo la firma ───────── */
 .brawl-card {
   position: fixed; top: 98px; right: 12px; z-index: 20; width: 212px;
-  color: #fff; font-family: Tahoma, Verdana, sans-serif; font-size: 11px;
+  color: #fff; font-family: var(--pixel); font-size: 11px;
   background: linear-gradient(180deg, #2a3f9a, #141f5c);
   border: 2px solid #000; border-radius: 8px; overflow: hidden;
   box-shadow: 0 3px 0 #000, 2px 6px 12px #0006;
@@ -1590,10 +1592,10 @@ button:disabled, input:disabled { cursor: var(--cur-arrow); }
 .watermark {
   position: absolute; left: 12px; bottom: calc(var(--taskbar-h) + 8px); z-index: 2;
   display: grid; justify-items: start; gap: 1px; pointer-events: none; user-select: none;
-  color: #fff; opacity: .82; font-family: Tahoma, Verdana, sans-serif; font-size: 11px; line-height: 1.35;
+  color: #fff; opacity: .82; font-family: var(--pixel); font-size: 11px; line-height: 1.35;
   text-align: left; text-shadow: 1px 1px 1px #0009, 0 0 2px #0006;
 }
-.watermark-title { font-family: "Trebuchet MS", Tahoma, sans-serif; font-size: 13px; font-weight: bold; letter-spacing: .01em; }
+.watermark-title { font-family: var(--pixel); font-size: 13px; font-weight: bold; letter-spacing: .01em; }
 .watermark-title b { font-weight: normal; font-style: italic; }
 @media (max-width: 599px) {
   .watermark { left: 8px; font-size: 9px; }
